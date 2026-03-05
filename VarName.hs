@@ -18,7 +18,7 @@ module VarName (parseVarName,
                 varNameTests) where
 import Util
 import qualified Data.ByteString.Char8 as B
-import Data.ByteString (findSubstrings)
+import qualified Data.ByteString.Search as BSearch (indices)
 import Test.HUnit
 
 
@@ -94,14 +94,14 @@ nsTail_ x = case parseNSTag x of
               Just v -> nsTail v
 
 
-nsQualifiers str = case findSubstrings nsSep str of
+nsQualifiers str = case BSearch.indices nsSep str of
                       [] -> B.empty
                       lst -> B.take (last lst) str
 
 
 splitWith :: BString -> BString -> [BString]
 splitWith str sep = 
-    case findSubstrings sep str of
+    case BSearch.indices sep str of
         []     -> [str]
         il     -> extract il str
  where slen              = B.length sep 

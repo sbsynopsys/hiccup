@@ -10,6 +10,7 @@ import Control.Monad
 import Data.Ix
 import Util hiding (orElse,escapeStr)
 import Test.HUnit 
+import Data.String (IsString)
 
 data TclWord = Word !B.ByteString 
              | Subcommand TokCmd 
@@ -60,13 +61,14 @@ handleEsc str = do
                 Just (w, r) -> return (Word (B.concat ["\\", B.singleton v, w]), r)
                 Nothing     -> return (Word (B.cons '\\' (B.singleton v)), rest)
 
+--parseList :: IsString a => a -> Maybe []
 parseList s = if onlyWhite s
                then return []
                else do (l,r) <- multi (listDisp . dWhite) $ s
                        guard (onlyWhite r)
                        return l
  where onlyWhite = B.all isWhite
-       isWhite = (`elem` " \t\n")
+       isWhite = (`elem` (" \t\n" :: String))
        dWhite = B.dropWhile isWhite
 
 listDisp str = do h <- safeHead str
@@ -242,10 +244,11 @@ escaped v s = escaped' v
 
 mkNoSub s = NoSub s (runParse s)
 
+parseExpand :: BString -> Maybe (TclWord, BString)
 parseExpand s = do
   (_,r) <- parseLit "{*}" s 
   rh <- safeHead r
-  guard (not (rh `elem` " \n\t"))
+  guard (not (rh `elem` (" \n\t" :: String)))
   (dispatch `wrapWith` Expand) r
 
 parseNoSub = nested `wrapWith` mkNoSub

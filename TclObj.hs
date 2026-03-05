@@ -86,9 +86,9 @@ trim = BS.reverse . dropWhite . BS.reverse . dropWhite
 
 class ITObj o where
   asBool :: o -> Bool
-  asInt :: (Monad m) => o -> m Int
+  asInt :: (Monad m, MonadFail m) => o -> m Int
   asBStr :: o -> BString
-  asSeq   :: (Monad m) => o -> m (S.Seq o)
+  asSeq   :: (Monad m, MonadFail m) => o -> m (S.Seq o)
 
 bstrAsInt bs = case BS.readInt bs of
                Nothing    -> fail ("Bad int: " ++ show bs)
@@ -106,7 +106,7 @@ instance ITObj BS.ByteString where
 
 -}
 
-asList :: (Monad m) => TclObj -> m [TclObj]
+asList :: (Monad m, MonadFail m) => TclObj -> m [TclObj]
 asList o = liftM F.toList (asSeq o)
 
 asStr o = unpack (asBStr o)
@@ -141,7 +141,7 @@ instance Parseable TclObj where
   asParsed (TclList _ s) = asParsed s
   {-# INLINE asParsed #-}
 
-asDouble :: (Monad m) => TclObj -> m Double
+asDouble :: (Monad m, MonadFail m) => TclObj -> m Double
 asDouble (TclDouble d _) = return $! d
 asDouble obj = do
   case asInt obj of 

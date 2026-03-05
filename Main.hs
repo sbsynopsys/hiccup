@@ -1,7 +1,7 @@
 module Main where
 
 import System.IO
-import System
+import System.Environment
 import Hiccup
 import Control.Monad
 import System.Console.Readline

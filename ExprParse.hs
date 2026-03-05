@@ -1,3 +1,4 @@
+{-# LANGUAGE FlexibleContexts #-}
 module ExprParse (exprParseTests, riExpr, exprCompile) where
 import Text.ParserCombinators.Parsec
 import Text.ParserCombinators.Parsec.Language
@@ -5,6 +6,7 @@ import qualified Text.ParserCombinators.Parsec.Token as P
 import Text.ParserCombinators.Parsec.Expr
 import qualified TclLib.MathProcs as Math
 import Test.HUnit
+import GHC.Float (int2Double, double2Int)
 
 import qualified TclObj as T
 import qualified Data.Map as M
@@ -27,7 +29,7 @@ data Op = OpDiv | OpPlus | OpMinus | OpTimes | OpEql | OpNeql |
 
 data TExp = TOp !Op TExp TExp | TNot TExp | TVar String | TFun String [TExp] | TVal T.TclObj deriving (Show,Eq)
 
-exprCompile :: (Monad m) => String -> m (Callback m -> m T.TclObj)
+exprCompile :: (Monad m, MonadFail m) => String -> m (Callback m -> m T.TclObj)
 exprCompile s = do v <- expr s
                    return $ runExpr v
 
@@ -57,7 +59,7 @@ instance Num TExp where
 eq = TOp OpStrEq
 ne = TOp OpStrNe
 
-objapply :: (Monad m) => Callback m -> (T.TclObj -> T.TclObj -> m T.TclObj) -> TExp -> TExp -> m T.TclObj
+objapply :: (Monad m, MonadFail m) => Callback m -> (T.TclObj -> T.TclObj -> m T.TclObj) -> TExp -> TExp -> m T.TclObj
 objapply lu f x y = do
   i1 <- runExpr x lu 
   i2 <- runExpr y lu
@@ -73,7 +75,7 @@ type Callback m = (CBData -> m T.TclObj)
 
 mkCmd a b = Right (pack a,b)
 
-runExpr :: (Monad m) => TExp -> Callback m -> m T.TclObj
+runExpr :: (Monad m, MonadFail m) => TExp -> Callback m -> m T.TclObj
 runExpr exp lu = 
   case exp of
     (TOp OpPlus a b) -> objap Math.plus a b
@@ -130,11 +132,11 @@ table = [[op1 '*' (OpTimes) AssocLeft, op1 '/' (OpDiv)  AssocLeft]
 
 factor = nested <|> numval
          <|>  boolval <|> mystr <|> myvar <|> myfun <?> "term"
- where nested = do 
-       schar '('
-       x <- myexpr
-       schar ')'
-       return x
+ where nested = do
+         schar '('
+         x <- myexpr
+         schar ')'
+         return x
 
 neg = (char '-' >> return True)
      <|> (char '+' >> return False)
@@ -145,7 +147,7 @@ numval = do n <- neg
             iorf <- intOrFloat 
             return $ case iorf of
                       Left  i -> tInt (adj (fromIntegral i))
-                      Right f -> tFloat (adj f)
+                      Right f -> tFloat $ int2Double (adj $ double2Int f)
 
 
 mystr = do s <- stringLit
@@ -256,8 +258,8 @@ varEvalTests = TestList
     ]
  where eql a b = (runExpr a lu) ~=? Just b
        table = M.fromList . mapFst pack $ [("boo", T.mkTclStr "bean"), ("num", T.mkTclInt 4)]
-       lu :: (Monad m) => Callback m
-       lu (Left v)  = M.lookup v table
+       lu :: (Monad m, MonadFail m) => Callback m
+       lu (Left v)  = maybe (fail "x") return $ M.lookup v table
        lu (Right _) = return $ T.mkTclStr "PROC"
 
 riExpr s f = expr s >>= \e -> runExpr e f

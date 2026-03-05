@@ -59,7 +59,7 @@ compToken (Subcommand c)         = compCmd c
 compCmd c = CmdTok (toCmd c)
 
 class Parseable a where
-  asParsed :: (Monad m) => a -> m Parsed
+  asParsed :: (Monad m, MonadFail m) => a -> m Parsed
 
 instance Parseable B.ByteString where
   asParsed s = case tryParsed s of

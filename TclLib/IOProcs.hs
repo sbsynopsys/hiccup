@@ -7,6 +7,7 @@ import Core (evalTcl)
 import qualified TclObj as T
 import qualified TclChan as T
 import qualified System.IO.Error as IOE 
+import Control.Exception (try)
 import qualified Data.ByteString.Char8 as B
 import TclObj ((.==))
 import Util
@@ -80,7 +81,7 @@ procOpen args = case args of
         treturn (T.chanName chan)
 
 useFile fn fun = do
-  eh <- io $ IOE.try fun
+  eh <- io $ try fun
   case eh of
    Left e -> if IOE.isDoesNotExistError e 
 	       then tclErr $ "could not open " ++ show fn ++ ": no such file or directory"

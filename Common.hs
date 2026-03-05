@@ -1,4 +1,4 @@
-{-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE BangPatterns, FlexibleContexts #-}
 module Common (RetVal, TclM
        ,TclState
        ,Err(..)
@@ -368,14 +368,14 @@ varUnset' vn frref = do
          vm <- getFrameVars frref
          let str = vnName vn
          let deleteVar = changeVars frref (Map.delete str)
-         val <- maybe noExist return (Map.lookup str vm)
+         let val = Map.lookup str vm
          case vnInd vn of
            Nothing -> deleteVar
            Just i  -> case val of
-                        ArrayVar prev -> case Map.lookup i prev of 
+                        Just (ArrayVar prev) -> case Map.lookup i prev of
                                            Nothing -> cantUnset "no such element in array"
                                            Just _  -> insertVar frref str (prev `modArr` (Map.delete i))
-                        ScalarVar _   -> cantUnset "variable isn't array"
+                        Just (ScalarVar _)   -> cantUnset "variable isn't array"
                         _             -> noExist
 
 modArr v f = ArrayVar (f v)
